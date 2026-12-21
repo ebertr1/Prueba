@@ -13,7 +13,7 @@ La página de ella no contiene un enlace al administrador. Conocer `/admin/` no 
 
 En https://supabase.com/dashboard crea un proyecto para esta web. No hace falta un servidor Node ni contratar alojamiento para ejecutar esta aplicación. Revisa el plan que elijas antes de aceptar costes.
 
-En **SQL Editor**, crea una consulta y ejecuta todo el archivo [supabase/setup.sql](supabase/setup.sql). Crea las tablas, políticas de acceso, funciones, el bucket privado `love-media`, las 15 cartas y los mensajes iniciales. Puedes volver a ejecutarlo sin reemplazar el contenido ya editado. Los textos iniciales son plantillas incluidas en el código; personaliza las cartas desde el administrador para que su contenido personal no se publique en el repositorio.
+En **SQL Editor**, crea una consulta y ejecuta todo el archivo [supabase/setup.sql](supabase/setup.sql). Crea las tablas, políticas de acceso, funciones, el bucket privado `love-media`, las 15 cartas y los mensajes iniciales. Puedes volver a ejecutarlo sin reemplazar el contenido ya editado; si ya tenías Supabase configurado, vuelve a ejecutarlo para habilitar el cambio de hora de cualquier día. Los textos iniciales son plantillas incluidas en el código; personaliza las cartas desde el administrador para que su contenido personal no se publique en el repositorio.
 
 ## 2. Crear tu acceso de administrador
 
@@ -49,8 +49,8 @@ La subcarpeta `/Prueba` se toma automáticamente de la configuración de Pages. 
 
 Abre https://ebertr1.github.io/Prueba/admin/ e inicia sesión. Puedes:
 
-- Elegir una de las 15 cartas, editarla y cambiar sus fotos, canción y audio.
-- Elegir la hora de las cartas pendientes, hasta las 22:00, o sortearlas. El lunes 21 de diciembre queda a las **09:00 de Ecuador** y una carta ya disponible no vuelve a bloquearse.
+- Elegir una de las 15 cartas, editarla y cambiar sus fotos, canción y audio. El audio se puede grabar con el micrófono desde la misma página o subir como archivo.
+- Elegir la hora de cualquier carta (de 00:00 a 23:59 de Ecuador), incluso la del lunes 21 o la de una carta ya disponible, o sortear las horas de las pendientes.
 - Cambiar tu firma, cómo la llamas a ella, el título, las frases de la portada y el aniversario.
 - Editar los mensajes de «Ábreme cuando…» y añadir variantes, conservando entre 2 y 12 por situación.
 - Ver una vista previa antes de guardar. En celular hay pestañas para editar y previsualizar, y el botón de guardar permanece al alcance.

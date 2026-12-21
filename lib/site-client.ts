@@ -7,6 +7,7 @@ import { moodLetters } from "./mood-letters";
 import { releaseForTime, validateMoods, validateSettings } from "./admin-validation";
 import { reminderCalendar } from "./letter-reminders";
 import { sitePath } from "./site-path";
+import { audioExtensions, audioMimeType } from "./audio-formats";
 
 const remoteUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const remoteKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -117,28 +118,26 @@ export async function saveAdmin(form: FormData): Promise<AdminSnapshot> {
     if (!Number.isInteger(id) || id < 1 || id > 15 || !title || title.length > 120 || !body || body.length > 12000 || gesture.length > 500) throw new Error("Revisa el título y el texto de la carta.");
     if (Boolean(songTitle) !== Boolean(songUrl) || songTitle.length > 200 || songUrl.length > 2000) throw new Error("Completa el nombre y el enlace de la canción.");
     if (songUrl) { try { const url = new URL(songUrl); if (url.protocol !== "https:" || url.username || url.password) throw new Error(); } catch { throw new Error("Usa un enlace HTTPS válido para la canción."); } }
-    const { data: current, error: readError } = await client.from("love_letters").select("release_at").eq("id", id).single();
-    const { data: clock, error: clockError } = await client.rpc("love_clock");
-    if (readError || clockError) throw new Error("No se pudo leer la carta. Vuelve a iniciar sesión.");
     const update: Record<string, unknown> = { title, body, gesture, song: songUrl ? { title: songTitle, url: songUrl } : null };
-    update.release_at = new Date(releaseForTime(id, String(form.get("releaseTime")), Date.parse(current.release_at), Number(clock))).toISOString();
+    update.release_at = new Date(releaseForTime(id, String(form.get("releaseTime") ?? ""))).toISOString();
     const uploaded: string[] = [];
     try {
       for (const kind of ["photo", "audio"] as const) {
         const file = form.get(kind);
         if (file instanceof File && file.size) {
-          const types: Record<string, string> = kind === "photo" ? { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } : { "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav", "audio/webm": "webm" };
-          const extension = types[file.type];
+          const types = kind === "photo" ? { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string> : audioExtensions;
+          const contentType = kind === "audio" ? audioMimeType(file.type) : file.type;
+          const extension = types[contentType];
           if (!extension || file.size > (kind === "photo" ? 10 : 30) * 1024 * 1024) throw new Error(kind === "photo" ? "Usa una foto JPG, PNG o WebP de hasta 10 MB." : "Usa un audio de hasta 30 MB en un formato compatible.");
           const name = `${id}/${kind}/${crypto.randomUUID()}.${extension}`;
-          const { error } = await client.storage.from("love-media").upload(name, file, { contentType: file.type, upsert: false });
+          const { error } = await client.storage.from("love-media").upload(name, file, { contentType, upsert: false });
           if (error) throw new Error("No se pudo subir el archivo. Revisa tu conexión y vuelve a intentar.");
           uploaded.push(name);
           update[`${kind}_path`] = name;
         } else if (form.get(`remove-${kind}`) === "true") update[`${kind}_path`] = null;
       }
       const { error } = await client.from("love_letters").update(update).eq("id", id).select("id").single();
-      if (error) throw new Error("No se pudo guardar la carta. Conserva el lunes a las 09:00 y cambia solo horarios pendientes hasta las 22:00.");
+      if (error) throw new Error("No se pudo guardar la carta. Revisa tu conexión e inténtalo de nuevo.");
     } catch (error) {
       if (uploaded.length) await client.storage.from("love-media").remove(uploaded);
       throw error;

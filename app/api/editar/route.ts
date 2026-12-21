@@ -3,16 +3,16 @@ import path from "node:path";
 import { randomInt, randomUUID } from "node:crypto";
 import { editorAccess } from "../../../lib/editor-auth";
 import { firstDate, dayMs, letters } from "../../../lib/love-calendar";
-import { adminSnapshot, mediaDirectory, mergeLetters, readLetters, updateStore } from "../../../lib/calendar-store";
+import { adminSnapshot, mediaDirectory, mergeLetters, updateStore } from "../../../lib/calendar-store";
 import { releaseForTime, validateMoods, validateSettings } from "../../../lib/admin-validation";
 import type { StoredLetter } from "../../../lib/calendar-store";
+import { audioExtensions, audioMimeType } from "../../../lib/audio-formats";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "no-store, private" };
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers });
 const photoTypes: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
-const audioTypes: Record<string, string> = { "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".aac", "audio/ogg": ".ogg", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/webm": ".webm" };
 
 export async function GET(request: Request) {
   const denied = editorAccess(request);
@@ -79,16 +79,16 @@ export async function POST(request: Request) {
       }
     }
     const update: StoredLetter = { title, body, gesture, song: songUrl ? { title: songTitle, url: songUrl } : null };
-    const current = (await readLetters()).find(letter => letter.id === id)!;
     if (form.has("releaseTime")) {
-      try { update.release = releaseForTime(id, String(form.get("releaseTime")), current.release, Date.now()); }
+      try { update.release = releaseForTime(id, String(form.get("releaseTime"))); }
       catch (error) { return reply({ error: (error as Error).message }, 400); }
     }
     const uploads: { kind: "photo" | "audio"; file: File; extension: string }[] = [];
     for (const kind of ["photo", "audio"] as const) {
       const file = form.get(kind);
       if (file instanceof File && file.size > 0) {
-        const extension = (kind === "photo" ? photoTypes : audioTypes)[file.type];
+        const audioExtension = audioExtensions[audioMimeType(file.type)];
+        const extension = kind === "photo" ? photoTypes[file.type] : audioExtension ? "." + audioExtension : undefined;
         if (!extension) return reply({ error: kind === "photo" ? "Usa una foto JPG, PNG o WebP." : "Usa audio MP3, M4A, AAC, OGG, WAV o WebM." }, 400);
         if (file.size > (kind === "photo" ? 10 : 30) * 1024 * 1024) return reply({ error: kind === "photo" ? "La foto debe pesar como máximo 10 MB." : "El audio debe pesar como máximo 30 MB." }, 413);
         uploads.push({ kind, file, extension });

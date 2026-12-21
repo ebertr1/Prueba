@@ -45,12 +45,12 @@ test("el contenido se guarda y las actualizaciones simultáneas no pierden carta
 });
 
 
-test("la primera carta conserva el lunes a las 09:00 aunque exista una hora guardada anterior", () => {
+test("las cartas, incluida la primera, respetan la hora guardada por el administrador", () => {
   const calendar = mergeLetters({
     1: { title: "Mi primera carta", release: Date.parse("2026-12-21T20:00:00-05:00") },
     2: { release: Date.parse("2026-12-22T18:30:00-05:00") },
   });
-  assert.equal(calendar[0].release, Date.parse("2026-12-21T09:00:00-05:00"));
+  assert.equal(calendar[0].release, Date.parse("2026-12-21T20:00:00-05:00"));
   assert.equal(calendar[0].title, "Mi primera carta");
   assert.equal(calendar[1].release, Date.parse("2026-12-22T18:30:00-05:00"));
 });

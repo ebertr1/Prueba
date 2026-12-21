@@ -7,9 +7,11 @@ import { defaultSiteSettings } from "../../lib/site-settings";
 import type { SiteSettings } from "../../lib/site-settings";
 import { adminSignIn, adminSignOut, getAdminAuth, getAdminSnapshot, previewMedia, saveAdmin, usesSupabase } from "../../lib/site-client";
 import { sitePath } from "../../lib/site-path";
+import { useAudioRecorder } from "../../lib/use-audio-recorder";
 
 const date = (ms: number) => new Intl.DateTimeFormat("es-EC", { timeZone: "America/Guayaquil", weekday: "short", day: "numeric", month: "short" }).format(ms);
 const time = (ms: number) => new Intl.DateTimeFormat("es-EC", { timeZone: "America/Guayaquil", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
+const recordingTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 type Draft = { title: string; body: string; gesture: string; songTitle: string; songUrl: string; releaseTime: string; photo: File | null; audio: File | null; removePhoto: boolean; removeAudio: boolean };
 const draftFor = (letter: Letter): Draft => ({ title: letter.title, body: letter.body, gesture: letter.gesture, songTitle: letter.song?.title ?? "", songUrl: letter.song?.url ?? "", releaseTime: time(letter.release), photo: null, audio: null, removePhoto: false, removeAudio: false });
 type Section = "letters" | "moods" | "settings";
@@ -51,6 +53,7 @@ export default function Admin() {
   const selected = snapshot?.letters.find(letter => letter.id === selectedId);
   const selectedMood = moods.find(mood => mood.id === moodId);
   const hasChanges = dirty || settingsDirty || moodsDirty;
+  const recorder = useAudioRecorder(file => upload("audio", file));
 
   function initialize(data: AdminSnapshot) {
     setSnapshot(data); setSettings(data.settings); setMoods(data.moods);
@@ -76,6 +79,11 @@ export default function Admin() {
     window.addEventListener("beforeunload", prevent);
     return () => window.removeEventListener("beforeunload", prevent);
   }, [hasChanges]);
+  useEffect(() => {
+    recorder.reset();
+    // Al cambiar de cartita se descarta cualquier grabación en curso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
   useEffect(() => {
     const controller = new AbortController();
     const urls: string[] = [];
@@ -133,7 +141,7 @@ export default function Admin() {
     if (draft.photo) form.set("photo", draft.photo); if (draft.audio) form.set("audio", draft.audio);
     form.set("remove-photo", String(draft.removePhoto)); form.set("remove-audio", String(draft.removeAudio));
     const data = await perform(form, "Cartita guardada. Ella la verá cuando llegue su momento. ♡");
-    if (data) { setDraft(draftFor(data.letters.find(letter => letter.id === selected.id)!)); setDirty(false); formRef.current?.reset(); }
+    if (data) { recorder.reset(); setDraft(draftFor(data.letters.find(letter => letter.id === selected.id)!)); setDirty(false); formRef.current?.reset(); }
     else setEditorTab("edit");
   }
   async function saveContent(event: React.FormEvent, action: "settings" | "moods") {
@@ -144,7 +152,7 @@ export default function Admin() {
   async function randomize() {
     if (dirty) { setError("Guarda la carta antes de sortear horarios."); return; }
     const form = new FormData(); form.set("action", "randomize");
-    const data = await perform(form, "Nuevos horarios guardados. El lunes 21 sigue a las 09:00; ella solo ve el día y cuánto falta.");
+    const data = await perform(form, "Nuevos horarios guardados para las cartas pendientes; ella solo ve el día y cuánto falta.");
     if (data && selectedId) setDraft(draftFor(data.letters.find(letter => letter.id === selectedId)!));
   }
   function updateMood(index: number, field: keyof MoodLetter, value: string) {
@@ -191,13 +199,35 @@ export default function Admin() {
             <div className={"admin-editor-layout tab-" + editorTab}>
               <form id="letter-form" ref={formRef} className="admin-form admin-letter-form" onSubmit={saveLetter} noValidate>
                 <fieldset disabled={busy}>
-                  <div className="admin-schedule"><span className="eyebrow">{date(selected.release)} · ECUADOR</span><label htmlFor="release-time">Hora de apertura</label><input id="release-time" type="time" max="22:00" value={draft.releaseTime} onChange={event => change("releaseTime", event.target.value)} disabled={selected.id === 1 || selected.release <= snapshot.now} /><small>{selected.id === 1 ? "El lunes 21 se mantiene a las 09:00." : selected.release <= snapshot.now ? "Esta carta ya está disponible; su hora se conserva." : "Elige una hora hasta las 22:00. Puedes cambiar las cartas pendientes."} Ella solo verá el día y cuánto falta.</small></div>
+                  <div className="admin-schedule"><span className="eyebrow">{date(selected.release)} · ECUADOR</span><label htmlFor="release-time">Hora de apertura</label><input id="release-time" type="time" value={draft.releaseTime} onChange={event => change("releaseTime", event.target.value)} /><small>Puedes elegir cualquier hora de ese día (00:00 a 23:59), incluso para el primer día o una cartita ya disponible. Si la cambias, se abrirá a la nueva hora. Ella solo verá el día y cuánto falta.</small></div>
                   <label htmlFor="letter-title">El título de su cartita</label><input id="letter-title" maxLength={120} value={draft.title} onChange={event => change("title", event.target.value)} required />
                   <label htmlFor="letter-body">Lo que quieres decirle</label><textarea id="letter-body" rows={10} maxLength={12000} value={draft.body} onChange={event => change("body", event.target.value)} required />
                   <label htmlFor="letter-gesture">Un detallito para ese día <span>(opcional)</span></label><textarea id="letter-gesture" rows={2} maxLength={500} value={draft.gesture} onChange={event => change("gesture", event.target.value)} />
                   <div className="admin-field-group"><label htmlFor="letter-photo">Una foto de ustedes</label><small>JPG, PNG o WebP · Hasta 10 MB</small><input key={`photo-${selected.id}`} id="letter-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => upload("photo", event.target.files?.[0] ?? null)} />{draft.photo && <p className="admin-file-name">{draft.photo.name}</p>}{(selected.photo || draft.photo) && !draft.removePhoto && <button type="button" className="text-button" onClick={() => { change("photo", null); change("removePhoto", true); const input = document.getElementById("letter-photo") as HTMLInputElement; if (input) input.value = ""; }}>Quitar foto</button>}{draft.removePhoto && <small>Se quitará al guardar.</small>}</div>
                   <div className="admin-field-group"><label htmlFor="song-title">Una canción para dedicarle</label><input id="song-title" placeholder="Nombre de la canción" maxLength={200} value={draft.songTitle} onChange={event => change("songTitle", event.target.value)} /><label htmlFor="song-url">Su enlace</label><input id="song-url" type="url" placeholder="https://open.spotify.com/…" maxLength={2000} value={draft.songUrl} onChange={event => change("songUrl", event.target.value)} /><small>Spotify, YouTube u otro enlace HTTPS. Vacía ambos campos para quitarla.</small></div>
-                  <div className="admin-field-group"><label htmlFor="letter-audio">Un mensajito con tu voz</label><small>MP3, M4A, AAC, OGG, WAV o WebM · Hasta 30 MB</small><input key={`audio-${selected.id}`} id="letter-audio" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.webm" onChange={event => upload("audio", event.target.files?.[0] ?? null)} />{draft.audio && <p className="admin-file-name">{draft.audio.name}</p>}{(selected.audio || draft.audio) && !draft.removeAudio && <button type="button" className="text-button" onClick={() => { change("audio", null); change("removeAudio", true); const input = document.getElementById("letter-audio") as HTMLInputElement; if (input) input.value = ""; }}>Quitar audio</button>}{draft.removeAudio && <small>Se quitará al guardar.</small>}</div>
+                  <div className="admin-field-group">
+                    <label htmlFor="letter-audio">Un mensajito con tu voz</label>
+                    <small>Graba aquí mismo con tu micrófono o sube un archivo (MP3, M4A, AAC, OGG, WAV o WebM · Hasta 30 MB).</small>
+                    <div className="admin-recorder">
+                      {recorder.supported ? <div className="recorder-controls">
+                        {recorder.status === "idle" && <button type="button" className="secondary" onClick={() => recorder.start(selected.id)}>● Grabar mi voz</button>}
+                        {recorder.status === "requesting" && <span className="recorder-status">Pidiendo permiso para usar el micrófono…</span>}
+                        {recorder.status === "recording" && <>
+                          <span className="recorder-status is-recording"><i aria-hidden="true" /> Grabando… {recordingTime(recorder.seconds)}</span>
+                          <button type="button" className="primary" onClick={() => recorder.stop()}>Detener</button>
+                          <button type="button" className="text-button" onClick={() => recorder.cancel()}>Cancelar</button>
+                        </>}
+                        {recorder.status === "stopping" && <span className="recorder-status">Preparando tu audio…</span>}
+                      </div> : <small>Este navegador no permite grabar directamente aquí; puedes subir un archivo de audio.</small>}
+                      {recorder.error && <p className="editor-error" role="alert">{recorder.error}</p>}
+                      {recorder.message && <p className="recorder-message" role="status">{recorder.message}</p>}
+                    </div>
+                    <small>O elige un archivo de audio desde tu dispositivo:</small>
+                    <input key={`audio-${selected.id}`} id="letter-audio" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.webm" onChange={event => upload("audio", event.target.files?.[0] ?? null)} />
+                    {draft.audio && <p className="admin-file-name">{draft.audio.name}</p>}
+                    {(selected.audio || draft.audio) && !draft.removeAudio && <button type="button" className="text-button" onClick={() => { change("audio", null); change("removeAudio", true); const input = document.getElementById("letter-audio") as HTMLInputElement; if (input) input.value = ""; }}>Quitar audio</button>}
+                    {draft.removeAudio && <small>Se quitará al guardar.</small>}
+                  </div>
                 </fieldset>
               </form>
               <section className="admin-letter-preview" aria-label="Vista previa de la carta"><div className="preview-caption"><span>ASÍ LA VERÁ ELLA</span><small>Vista previa</small></div><article className="preview-paper"><div className="modal-heart">♡</div><p className="eyebrow">Carta del {date(selected.release)}</p><h2>{draft.title || "Tu cartita"}</h2><p className="letter-body">{draft.body || "Aquí irán tus palabras…"}</p>{draft.gesture && <p className="gesture">{draft.gesture}</p>}{photoPreview && <img className="modal-photo" src={photoPreview} alt="Su recuerdo" />}{draft.songUrl.startsWith("https://") && draft.songTitle && <a className="song-link" href={draft.songUrl} target="_blank" rel="noreferrer">♫ {draft.songTitle}</a>}{audioPreview && <audio controls preload="metadata" src={audioPreview} />}{previewError && <p className="editor-error">{previewError}</p>}<p className="sign">Con amor, {settings.authorName}. ♡</p></article></section>

@@ -22,13 +22,13 @@ test("la sesión de administrador caduca y deja de ser válida al cambiar la con
   } finally { if (previous === undefined) delete process.env.LOVE_ADMIN_PASSWORD; else process.env.LOVE_ADMIN_PASSWORD = previous; }
 });
 
-test("el administrador cambia horas pendientes sin alterar el primer lunes ni volver a bloquear cartas", () => {
-  const now = firstDate - dayMs;
-  assert.equal(releaseForTime(1, "09:00", start, now), start);
-  assert.throws(() => releaseForTime(1, "10:00", start, now), /09:00/);
-  assert.equal(releaseForTime(2, "22:00", firstDate + dayMs + 600 * 60_000, now), firstDate + dayMs + 1320 * 60_000);
-  for (const invalid of ["22:01", "23:00", "9:00", "hola"]) assert.throws(() => releaseForTime(2, invalid, firstDate + dayMs, now));
-  assert.throws(() => releaseForTime(2, "21:00", firstDate + dayMs + 600 * 60_000, firstDate + 3 * dayMs));
+test("el administrador cambia la hora de cualquier día, incluso el primero, a cualquier hora de ese día", () => {
+  assert.equal(releaseForTime(1, "09:00"), start);
+  assert.equal(releaseForTime(1, "10:00"), firstDate + 600 * 60_000);
+  assert.equal(releaseForTime(1, "00:00"), firstDate);
+  assert.equal(releaseForTime(2, "22:00"), firstDate + dayMs + 1320 * 60_000);
+  assert.equal(releaseForTime(15, "23:59"), firstDate + 14 * dayMs + (23 * 60 + 59) * 60_000);
+  for (const invalid of ["24:00", "23:60", "9:00", "hola", ""]) assert.throws(() => releaseForTime(2, invalid), /hora válida/);
 });
 
 test("los textos de la página y los mensajes se validan antes de guardarlos", () => {

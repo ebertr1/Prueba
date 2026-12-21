@@ -3,8 +3,8 @@
 Una página para ella y un administrador privado para ti, adaptados al celular.
 
 - **Ella:** portada sencilla, carta principal, cuenta regresiva sin hora exacta, cartitas aleatorias, fotos, canciones y audios.
-- **Tú, en `/admin/`:** cartas, horarios, archivos, textos de la página y mensajes de «Ábreme cuando…», con vista previa y botón de guardar a mano.
-- **Calendario:** del 21 de diciembre de 2026 al 4 de enero de 2027. La primera carta abre el lunes 21 a las **09:00 de Ecuador**; las demás conservan sus horas sorpresa, como máximo hasta las 22:00.
+- **Tú, en `/admin/`:** cartas, horarios, archivos, textos de la página y mensajes de «Ábreme cuando…», con vista previa y botón de guardar a mano. Puedes grabar audios con el micrófono directamente desde la cartita y se guardan con ella.
+- **Calendario:** del 21 de diciembre de 2026 al 4 de enero de 2027. La primera carta abre el lunes 21 a las **09:00 de Ecuador** y las demás tienen horas sorpresa hasta las 22:00, pero puedes cambiar la hora de cualquier día (00:00 a 23:59) desde el administrador.
 - **GitHub Pages + Supabase:** publicación estática, inicio de sesión con cuenta de administrador, base de datos con políticas de acceso y archivos privados. Los cambios desde el celular no requieren volver a publicar.
 
 ## Publicar

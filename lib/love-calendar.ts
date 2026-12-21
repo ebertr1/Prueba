@@ -28,7 +28,7 @@ export const letters: Letter[] = [
 export function calendarAt(now: number, entries: Letter[] = letters) {
   return {
     now,
-    start,
+    start: entries[0]?.release ?? start,
     anniversary,
     days: entries.map(({id,release,title,symbol,body,gesture,photo,audio,song}) => now >= release
       ? {id,release,unlocked:true,title,symbol,body,gesture,photo,audio,song}

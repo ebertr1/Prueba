@@ -28,10 +28,13 @@ create table if not exists public.love_letters (
   audio_path text,
   song jsonb,
   constraint letter_day check ((release_at at time zone 'America/Guayaquil')::date = date '2026-12-21' + (id - 1)),
-  constraint last_hour check ((release_at at time zone 'America/Guayaquil')::time <= time '22:00'),
-  constraint first_monday check (id <> 1 or release_at = timestamptz '2026-12-21 09:00:00-05'),
   constraint song_shape check (song is null or (jsonb_typeof(song) = 'object' and jsonb_typeof(song->'title') = 'string' and jsonb_typeof(song->'url') = 'string' and char_length(song->>'title') between 1 and 200 and char_length(song->>'url') <= 2000 and song->>'url' ~ '^https://'))
 );
+-- El administrador puede elegir cualquier hora de cada día (00:00 a 23:59).
+alter table public.love_letters drop constraint if exists last_hour;
+alter table public.love_letters drop constraint if exists first_monday;
+drop trigger if exists guard_love_release on public.love_letters;
+drop function if exists public.guard_love_release();
 alter table public.love_letters enable row level security;
 revoke all on public.love_letters from anon, authenticated;
 grant select on public.love_letters to anon;
@@ -40,19 +43,6 @@ drop policy if exists "released letters or admin" on public.love_letters;
 create policy "released letters or admin" on public.love_letters for select to anon, authenticated using (release_at <= now() or (select public.is_love_admin()));
 drop policy if exists "only admin edits letters" on public.love_letters;
 create policy "only admin edits letters" on public.love_letters for update to authenticated using ((select public.is_love_admin())) with check ((select public.is_love_admin()));
-
-create or replace function public.guard_love_release() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-  if new.id <> old.id then raise exception 'El día no se cambia.' using errcode = '23514'; end if;
-  if new.release_at is distinct from old.release_at and (old.release_at <= now() or new.release_at <= now()) then
-    raise exception 'Solo puedes cambiar horarios pendientes hacia un momento futuro.' using errcode = '23514';
-  end if;
-  return new;
-end;
-$$;
-drop trigger if exists guard_love_release on public.love_letters;
-create trigger guard_love_release before update on public.love_letters for each row execute function public.guard_love_release();
 
 create table if not exists public.love_content (
   key text primary key check (key in ('settings', 'moods')),
@@ -107,7 +97,7 @@ begin
   select data into moods from public.love_content where key = 'moods';
   return jsonb_build_object(
     'now', extract(epoch from moment) * 1000,
-    'start', extract(epoch from timestamptz '2026-12-21 09:00:00-05') * 1000,
+    'start', (select extract(epoch from l.release_at) * 1000 from public.love_letters l where l.id = 1),
     'anniversary', settings->>'anniversary',
     'settings', settings,
     'moods', moods,

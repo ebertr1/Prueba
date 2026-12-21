@@ -63,7 +63,7 @@ export function mergeLetters(store: Store): Letter[] {
       title: saved.title ?? letter.title,
       body: saved.body ?? letter.body,
       gesture: saved.gesture ?? letter.gesture,
-      release: letter.id === 1 ? letter.release : saved.release ?? letter.release,
+      release: saved.release ?? letter.release,
       song: saved.song === undefined ? letter.song : saved.song,
       photo: mediaName(letter.id, "photo", store) ? `/api/media/${letter.id}/photo` : null,
       audio: mediaName(letter.id, "audio", store) ? `/api/media/${letter.id}/audio` : null,

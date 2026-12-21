@@ -1,4 +1,4 @@
-import { firstDate, dayMs, start } from "./calendar-schedule.ts";
+import { firstDate, dayMs } from "./calendar-schedule.ts";
 import { moodLetters } from "./mood-letters.ts";
 import type { Mood } from "./mood-letters.ts";
 import { defaultSiteSettings } from "./site-settings.ts";
@@ -30,11 +30,8 @@ export function validateMoods(input: unknown): Mood[] {
   });
 }
 
-export function releaseForTime(id: number, time: string, previous: number, now: number): number {
-  if (!/^([01]\d|2[0-2]):[0-5]\d$/.test(time) || time > "22:00") throw new Error("Elige una hora entre las 00:00 y las 22:00.");
+export function releaseForTime(id: number, time: string): number {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error("Elige una hora válida entre las 00:00 y las 23:59.");
   const [hours, minutes] = time.split(":").map(Number);
-  const release = firstDate + (id - 1) * dayMs + (hours * 60 + minutes) * 60_000;
-  if (id === 1 && release !== start) throw new Error("La primera carta conserva el lunes 21 a las 09:00.");
-  if (release !== previous && (previous <= now || release <= now)) throw new Error("Solo puedes cambiar horarios de cartas pendientes y hacia un momento futuro.");
-  return release;
+  return firstDate + (id - 1) * dayMs + (hours * 60 + minutes) * 60_000;
 }
