@@ -120,10 +120,33 @@ dialog::backdrop{background:#583f4570;backdrop-filter:blur(5px)}
 .letter-body{font:19px/1.9 Georgia,serif;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .gesture{margin-top:22px;border-radius:9px;background:#f4e6df;padding:15px;font-size:14px;color:var(--rose-dark)}
 .modal-photo{width:100%;border-radius:9px;margin-top:18px}
-.read-aloud{border:0;border-bottom:1px solid #c3929c;background:none;color:var(--rose-dark);font-size:12px;padding:4px 0;margin-top:18px}
 .modal-content .sign{margin:25px 0 20px}
 .modal-ok{width:100%;white-space:normal}
 .text-button{border:0;background:none;padding:5px 0;color:var(--rose-dark);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.hug-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#fff5f1 0%,#fbe3de 48%,#f2ccd0 100%);animation:hug-fade .35s ease both}
+.hug-overlay:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 18% 82%,#ffffff75 0,transparent 42%),radial-gradient(circle at 84% 16%,#ffffff85 0,transparent 38%)}
+.hug-card{position:relative;z-index:1;width:min(430px,100%);max-height:100%;overflow:auto;text-align:center;padding:14px 10px;animation:hug-card-in .55s cubic-bezier(.2,.9,.3,1.2) both}
+.hug-art{display:block;width:min(330px,84vw);height:auto;margin:0 auto 8px;overflow:visible}
+.hug-shadow{fill:#e7c9c3}
+.hug-people{transform-box:fill-box;transform-origin:50% 100%;animation:hug-sway 3s ease-in-out infinite}
+.hug-squeeze{transform-box:fill-box;transform-origin:50% 70%;animation:hug-squeeze 2.2s ease-in-out infinite}
+.hug-arm{transform-box:fill-box}
+.hug-arm-him{transform-origin:0% 50%;animation:hug-arm-him 2.2s ease-in-out infinite}
+.hug-arm-her{transform-origin:100% 50%;animation:hug-arm-her 2.2s ease-in-out infinite}
+.hug-card h2{font-size:clamp(32px,8vw,42px);letter-spacing:-.04em;line-height:1.15;color:var(--rose-dark);margin:10px 0 12px}
+.hug-caption{font-size:14px;line-height:1.8;color:#7d5f63;max-width:310px;margin:0 auto}
+.hug-close{margin-top:24px;background:#fffaf7;min-height:44px}
+.hug-hearts{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hug-hearts span{position:absolute;bottom:6%;left:calc(6% + var(--i) * 14.5%);font:26px Georgia,serif;color:var(--rose);opacity:0;animation:hug-heart 3.6s ease-in infinite;animation-delay:calc(var(--i) * -.55s)}
+.hug-hearts span:nth-child(2n){color:#d99aa5;font-size:20px}
+.hug-hearts span:nth-child(3n){color:#a86272;font-size:34px}
+@keyframes hug-fade{from{opacity:0}to{opacity:1}}
+@keyframes hug-card-in{from{opacity:0;transform:translateY(26px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes hug-sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@keyframes hug-squeeze{0%,100%{transform:scale(1)}45%{transform:scale(1.035,.985)}}
+@keyframes hug-arm-him{0%,100%{transform:rotate(0)}45%{transform:rotate(2.4deg)}}
+@keyframes hug-arm-her{0%,100%{transform:rotate(0)}45%{transform:rotate(-2.4deg)}}
+@keyframes hug-heart{0%{opacity:0;transform:translateY(0) scale(.6) rotate(-8deg)}12%{opacity:.9}100%{opacity:0;transform:translateY(-74vh) scale(1.15) rotate(12deg)}}
 @media(max-width:600px){
   .header{height:65px;padding:0 22px;gap:12px}.brand{font-size:19px;gap:8px}.brandmark{font-size:26px}.header-dedication{font-size:13px}
   .home-main{padding:0 20px}.welcome{padding:36px 0 27px}.welcome h1{font-size:42px;margin:13px 0 16px}.welcome>p:last-child{font-size:13px}.eyebrow{font-size:9px}
@@ -134,7 +157,7 @@ dialog::backdrop{background:#583f4570;backdrop-filter:blur(5px)}
   .arrival-note{font-size:11px;padding:10px 11px;gap:7px}.arrival-note button{font-size:11px}.media-grid{grid-template-columns:1fr}.modal-content{padding:30px 23px 23px}.modal-content h2{font-size:31px}.letter-body{font-size:18px}
 }
 @media(max-width:360px){.home-main{padding:0 15px}.welcome h1{font-size:37px}.header-dedication{display:none}.moods{grid-template-columns:1fr}.reminder-actions{gap:8px}.reminder-actions .secondary{font-size:11px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.hug-overlay,.hug-card,.hug-people,.hug-squeeze,.hug-arm{animation:none!important}.hug-hearts{display:none}}
 .welcome-description{max-width:470px;margin:auto}
 .admin-shell{min-height:100dvh;background:#fcf8f5}
 .admin-header{background:#fffaf7;position:sticky;top:0;z-index:10;height:70px}

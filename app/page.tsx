@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type { Calendar, CalendarDay as Day } from "../lib/calendar-types";
 import { moodLetters, pickDifferent, shuffle } from "../lib/mood-letters";
 import type { Mood, MoodLetter } from "../lib/mood-letters";
@@ -22,6 +23,29 @@ const hugs = [
   "Que Dios te cuide, mi amor. Aquí tienes un abrazo enorme para que lo guardes hasta que vuelva.",
   "No importa cuántos kilómetros nos separen hoy. Tengo muchas ganas de verte y de tenerte cerquita.",
   "Un besote para tu frente, otro para tu nariz y un abrazo grandote para ti. ♡",
+  "Respira despacito, mi vida. Este abrazo es de los lentos, de los que se quedan un ratito más.",
+  "Si hoy fue un día pesado, recuéstate en mis brazos un momento. Yo me encargo de apretarte fuerte.",
+  "Te abrazo cerquita de tu corazón, para que sientas lo mucho que te quiero aunque esté lejos.",
+  "Imagina que te envuelvo en una cobijita y te doy un abrazo tibiecito. Así de cerquita te quiero tener.",
+  "Eres mi personita favorita, mi amor. Ven, te doy el abrazo más grande que tengo guardado.",
+  "Cada vez que me haces falta, cierro los ojos y te abrazo con todas mis fuerzas. Ahora te toca a ti recibirlo.",
+  "Un abrazo apretadito para mi mujercita linda, con besitos en la mejilla y muchas ganas de verte.",
+  "Ojalá pudiera abrazarte ahora mismo, acurrucarte conmigo y no soltarte hasta que se te pase todo.",
+  "Hoy te mando un abrazo de esos que dicen sin palabras: aquí estoy, te quiero y no estás sola.",
+  "Amorcito, acércate al teléfono: te estoy dando un abrazo gigante que cruza toda la distancia.",
+  "Guárdame este abrazo en el bolsillo y sácalo cuando necesites recordar cuánto te amo.",
+  "Te abrazo fuerte, fuerte, mi amor. Ojalá sientas mis brazos alrededor tuyo y todo mi cariño.",
+  "Si pudiera pedir un deseo, pediría estar contigo ahora mismo, dándote un abrazo largo y un beso en la frente.",
+  "Para ti, mi niña linda: un abrazo suavecito, de esos que acomodan el alma y hacen suspirar tranquila.",
+  "No tienes que poder con todo hoy. Ven, apóyate en mí y déjame abrazarte un rato.",
+  "Te mando un abrazo calientito y un montón de besitos. Ojalá te saque una sonrisita, mi vida.",
+  "Piensa en mí abrazándote fuerte y meciéndote despacito. Así te quiero cuidar siempre, amorcito.",
+  "Aunque hoy no pueda estar ahí en persona, mis brazos te encuentran. Recibe este abrazo enorme.",
+  "Eres lo más bonito que me pasa, mi amor. Te abrazo como si nunca te quisiera soltar.",
+  "Un abrazo para tus días bonitos y otro más grande para los que no lo son tanto. Yo siempre estoy contigo.",
+  "Cierra los ojos, respira hondo y siente este abrazo mío. Te quiero hoy, mañana y siempre.",
+  "Mi lugar favorito en el mundo sería entre tus brazos. Mientras tanto, te presto los míos.",
+  "Te dejo un abrazo de buenas noches o de buenos días, el que necesites. Con todo mi amor, tuyo siempre.",
 ];
 
 type LetterModal = {
@@ -49,13 +73,14 @@ export default function Home() {
   const [opened, setOpened] = useState<number[]>([]);
   const [modal, setModal] = useState<LetterModal | null>(null);
   const [moods, setMoods] = useState(moodLetters.slice(0, 4));
-  const [speaking, setSpeaking] = useState(false);
+  const [hugging, setHugging] = useState(false);
   const [calendarHelp, setCalendarHelp] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const previousHug = useRef<string>(undefined);
   const previousMood = useRef<Record<string, MoodLetter>>({});
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const hugCloseRef = useRef<HTMLButtonElement>(null);
   const clock = useRef<{ server: number; local: number } | null>(null);
   const handledLink = useRef(false);
   const moodVersion = useRef("");
@@ -116,12 +141,17 @@ export default function Home() {
 
   useEffect(() => {
     if (modal) { if (!dialogRef.current?.open) dialogRef.current?.showModal(); }
-    else {
-      dialogRef.current?.close();
-      if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-      setSpeaking(false);
-    }
+    else dialogRef.current?.close();
   }, [modal]);
+
+  useEffect(() => {
+    if (!hugging) return;
+    hugCloseRef.current?.focus();
+    const timer = setTimeout(() => setHugging(false), 6500);
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setHugging(false); };
+    window.addEventListener("keydown", onKey);
+    return () => { clearTimeout(timer); window.removeEventListener("keydown", onKey); };
+  }, [hugging]);
 
   function openDay(day: Day) {
     if (!day.unlocked || !day.body) return;
@@ -169,15 +199,9 @@ export default function Home() {
     previousMood.current[mood.id] = letter;
     setModal({ ...letter, label: mood.title });
   }
-  function speak() {
-    if (typeof speechSynthesis === "undefined" || !modal) return;
-    if (speaking) { speechSynthesis.cancel(); setSpeaking(false); return; }
-    const voice = new SpeechSynthesisUtterance(modal.body);
-    voice.lang = "es-EC";
-    voice.rate = .88;
-    voice.onend = voice.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    speechSynthesis.speak(voice);
+  function keepHug() {
+    setModal(null);
+    setHugging(true);
   }
 
   return <>
@@ -267,9 +291,55 @@ export default function Home() {
         {modal.gesture && <p className="gesture">{modal.gesture}</p>}
         {modal.photo && <img className="modal-photo" src={modal.photo} alt="Un recuerdo nuestro" />}
         {modal.song && <a className="song-link" href={modal.song.url} target="_blank" rel="noreferrer">♫ {modal.song.title}</a>}
-        {modal.audio ? <audio controls preload="metadata" src={modal.audio} /> : <button className="read-aloud" onClick={speak}>{speaking ? "Detener lectura" : "Escuchar con la voz del dispositivo"}</button>}
-        <p className="sign">Con amor, {settings.authorName}. ♡</p><button className="primary modal-ok" onClick={() => setModal(null)}>Me quedo con este abrazo ♡</button>
+        {modal.audio && <audio controls preload="metadata" src={modal.audio} />}
+        <p className="sign">Con amor, {settings.authorName}. ♡</p><button className="primary modal-ok" onClick={keepHug}>Me quedo con este abrazo ♡</button>
       </article>}
     </dialog>
+
+    {hugging && <div className="hug-overlay" role="dialog" aria-modal="true" aria-labelledby="hug-title" onClick={() => setHugging(false)}>
+      <div className="hug-hearts" aria-hidden="true">
+        {["♡", "♥", "♡", "♡", "♥", "♡", "♡"].map((heart, index) => <span key={index} style={{ "--i": index } as CSSProperties}>{heart}</span>)}
+      </div>
+      <div className="hug-card" onClick={event => event.stopPropagation()}>
+        <svg className="hug-art" viewBox="0 0 320 250" role="img" aria-label="Dos personas dándose un abrazo muy fuerte">
+          <ellipse className="hug-shadow" cx="160" cy="232" rx="88" ry="9" />
+          <g className="hug-people">
+            <g className="hug-squeeze">
+              <path d="M196 66 C228 62 242 92 236 128 C232 152 235 172 226 184 L166 184 C160 160 162 132 168 110 C172 86 180 70 196 66 Z" fill="#4f342f" />
+              <path d="M170 140 C172 128 182 122 198 122 C216 122 228 130 230 144 L238 224 C220 233 178 233 160 224 Z" fill="#f3c9c7" />
+              <path d="M92 152 C92 136 106 126 124 126 C142 126 154 136 154 152 L158 224 C140 233 98 233 84 224 Z" fill="#9b5868" />
+              <rect x="114" y="108" width="20" height="22" rx="9" fill="#efb99f" />
+              <circle cx="123" cy="88" r="29" fill="#f6cdb6" />
+              <path d="M94 86 C92 60 110 50 128 52 C148 53 156 70 152 90 C146 78 138 74 126 74 C112 74 102 78 94 86 Z" fill="#3f2b28" />
+              <circle cx="152" cy="92" r="6" fill="#efb99f" />
+              <path d="M108 89 q5 5 10 0 M124 89 q5 5 10 0" stroke="#5b3a35" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <path d="M115 100 q8 7 16 0" stroke="#5b3a35" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+              <ellipse cx="104" cy="99" rx="6" ry="4" fill="#ec9c98" opacity=".55" />
+              <ellipse cx="142" cy="99" rx="6" ry="4" fill="#ec9c98" opacity=".55" />
+              <rect x="190" y="116" width="18" height="20" rx="8" fill="#efb99f" />
+              <circle cx="199" cy="98" r="27" fill="#f8d2bd" />
+              <path d="M172 98 C170 70 186 62 202 63 C222 64 232 82 226 104 C222 90 214 84 202 82 C190 86 180 88 172 98 Z" fill="#5a3a34" />
+              <path d="M224 96 C232 104 234 126 230 146 C226 136 222 122 220 108 Z" fill="#5a3a34" />
+              <path d="M186 99 q5 5 10 0 M203 99 q5 5 10 0" stroke="#5b3a35" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <path d="M193 110 q7 6 14 0" stroke="#5b3a35" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+              <ellipse cx="182" cy="109" rx="5.5" ry="3.6" fill="#f0969c" opacity=".55" />
+              <ellipse cx="217" cy="109" rx="5.5" ry="3.6" fill="#f0969c" opacity=".55" />
+              <g className="hug-arm hug-arm-him">
+                <path d="M146 148 C166 164 196 168 224 158" stroke="#874857" strokeWidth="15" fill="none" strokeLinecap="round" />
+                <circle cx="229" cy="156" r="8" fill="#f8d2bd" />
+              </g>
+              <g className="hug-arm hug-arm-her">
+                <path d="M180 156 C158 168 120 168 92 156" stroke="#e8a5ac" strokeWidth="14" fill="none" strokeLinecap="round" />
+                <circle cx="88" cy="154" r="7.5" fill="#f6cdb6" />
+              </g>
+            </g>
+          </g>
+        </svg>
+        <p className="eyebrow">ABRAZO GUARDADITO</p>
+        <h2 id="hug-title">Te abrazo fuerte, fuerte</h2>
+        <p className="hug-caption">Ciérralo cerquita de tu corazón y sácalo cuando me extrañes. ♡</p>
+        <button ref={hugCloseRef} className="secondary hug-close" onClick={() => setHugging(false)}>Soltar despacito</button>
+      </div>
+    </div>}
   </>;
 }
